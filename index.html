@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle - Daily Word Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #121213;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        header {
+            width: 100%;
+            max-width: 500px;
+            margin: 20px auto;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: #ffffff;
+            border-bottom: 1px solid #3a3a3c;
+            padding-bottom: 16px;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .tile {
+            width: 62px;
+            height: 62px;
+            border: 2px solid #3a3a3c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 700;
+            text-transform: uppercase;
+            background-color: #121213;
+            color: #ffffff;
+        }
+
+        .tile.filled {
+            border-color: #565758;
+        }
+
+        .tile.correct {
+            background-color: #538d4e;
+            border-color: #538d4e;
+            color: #ffffff;
+        }
+
+        .tile.present {
+            background-color: #b59f3b;
+            border-color: #b59f3b;
+            color: #ffffff;
+        }
+
+        .tile.absent {
+            background-color: #3a3a3c;
+            border-color: #3a3a3c;
+            color: #ffffff;
+        }
+
+        .tile.wrong {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .keyboard-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .key {
+            background-color: #818384;
+            border: none;
+            border-radius: 4px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            height: 58px;
+            min-width: 32px;
+            padding: 0 4px;
+            text-transform: uppercase;
+            user-select: none;
+            transition: all 0.2s;
+            flex: 1;
+            max-width: 43px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .key:hover {
+            transform: translateY(-2px);
+            background-color: #565758;
+        }
+
+        .key:active {
+            transform: translateY(0);
+        }
+
+        .key.wide {
+            min-width: 65px;
+            max-width: 65px;
+            flex: 1.5;
+        }
+
+        .key.correct {
+            background-color: #538d4e;
+        }
+
+        .key.present {
+            background-color: #b59f3b;
+        }
+
+        .key.absent {
+            background-color: #3a3a3c;
+        }
+
+        .message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #818384;
+            color: #ffffff;
+            padding: 16px 24px;
+            border-radius: 4px;
+            font-weight: 600;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+
+        .message.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(10px);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: #121213;
+            color: #ffffff;
+            padding: 32px;
+            border-radius: 8px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal h2 {
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .modal p {
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        .modal button {
+            background-color: #818384;
+            border: none;
+            border-radius: 4px;
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 12px 24px;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+            margin: 0 8px;
+        }
+
+        .modal button:hover {
+            background-color: #565758;
+        }
+
+            @media (max-width: 600px) {
+            .tile {
+                width: 50px;
+                height: 50px;
+                font-size: 28px;
+            }
+            
+            .keyboard-row {
+                gap: 6px;
+                margin-bottom: 6px;
+            }
+            
+            .key {
+                height: 48px;
+                font-size: 12px;
+                min-width: 28px;
+                max-width: 32px;
+                padding: 0 2px;
+            }
+            
+            .key.wide {
+                min-width: 45px;
+                max-width: 45px;
+            }
+            
+            .keyboard-row:nth-child(2) {
+                margin-left: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Wordle</h1>
+    </header>
+
+    <main>
+        <section class="game-board" id="game-board">
+            <!-- Tiles will be generated by JavaScript -->
+        </section>
+
+        <section class="keyboard" id="keyboard">
+            <div class="keyboard-row">
+                <button class="key" data-key="q">Q</button>
+                <button class="key" data-key="w">W</button>
+                <button class="key" data-key="e">E</button>
+                <button class="key" data-key="r">R</button>
+                <button class="key" data-key="t">T</button>
+                <button class="key" data-key="y">Y</button>
+                <button class="key" data-key="u">U</button>
+                <button class="key" data-key="i">I</button>
+                <button class="key" data-key="o">O</button>
+                <button class="key" data-key="p">P</button>
+            </div>
+            <div class="keyboard-row" style="margin-left: 40px;">
+                <button class="key" data-key="a">A</button>
+                <button class="key" data-key="s">S</button>
+                <button class="key" data-key="d">D</button>
+                <button class="key" data-key="f">F</button>
+                <button class="key" data-key="g">G</button>
+                <button class="key" data-key="h">H</button>
+                <button class="key" data-key="j">J</button>
+                <button class="key" data-key="k">K</button>
+                <button class="key" data-key="l">L</button>
+            </div>
+            <div class="keyboard-row">
+                <button class="key wide" data-key="enter">Enter</button>
+                <button class="key" data-key="z">Z</button>
+                <button class="key" data-key="x">X</button>
+                <button class="key" data-key="c">C</button>
+                <button class="key" data-key="v">V</button>
+                <button class="key" data-key="b">B</button>
+                <button class="key" data-key="n">N</button>
+                <button class="key" data-key="m">M</button>
+                <button class="key wide" data-key="backspace">⌫</button>
+            </div>
+        </section>
+    </main>
+
+    <div class="message" id="message"></div>
+
+    <div class="modal" id="game-over-modal">
+        <div class="modal-content">
+            <h2 id="game-over-title">Game Over</h2>
+            <p id="game-over-message">Message</p>
+            <button onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        class Wordle {
+            constructor() {
+                this.words = [
+                    'ABOUT', 'ABOVE', 'ABUSE', 'ACTOR', 'ACUTE', 'ADMIT', 'ADOPT', 'ADULT', 'AFTER', 'AGAIN',
+                    'AGENT', 'AGREE', 'AHEAD', 'ALARM', 'ALBUM', 'ALERT', 'ALIEN', 'ALIGN', 'ALIKE', 'ALIVE',
+                    'ALLOW', 'ALONE', 'ALTER', 'ANGEL', 'ANGER', 'ANGLE', 'ANGRY', 'APART', 'APPLE', 'APPLY',
+                    'ARENA', 'ARGUE', 'ARISE', 'ARRAY', 'ASIDE', 'ASSET', 'AVOID', 'AWAKE', 'AWARD', 'AWARE',
+                    'BADLY', 'BAKER', 'BASES', 'BASIC', 'BEACH', 'BEGAN', 'BEING', 'BELOW', 'BENCH', 'BILLY',
+                    'BIRTH', 'BLACK', 'BLAME', 'BLIND', 'BLOCK', 'BLOOD', 'BOARD', 'BOOST', 'BOOTH', 'BOUND',
+                    'BRAIN', 'BRAND', 'BREAD', 'BREAK', 'BREED', 'BRIEF', 'BRING', 'BROAD', 'BROKE', 'BROWN',
+                    'BUILD', 'BUILT', 'BUYER', 'HOUSE', 'CABLE', 'CACHE', 'CARRY', 'CATCH', 'CAUSE', 'CHAIN',
+                    'CHAIR', 'CHAOS', 'CHARM', 'CHART', 'CHASE', 'CHEAP', 'CHECK', 'CHEST', 'CHIEF', 'CHILD',
+                    'CHINA', 'CHOSE', 'CIVIL', 'CLAIM', 'CLASS', 'CLEAN', 'CLEAR', 'CLICK', 'CLOCK', 'CLOSE',
+                    'CLOUD', 'COACH', 'COAST', 'COULD', 'COUNT', 'COURT', 'COVER', 'CRAFT', 'CRASH', 'CRAZY',
+                    'CREAM', 'CRIME', 'CROSS', 'CROWD', 'CROWN', 'CRUDE', 'CURVE', 'CYCLE', 'DAILY', 'DANCE',
+                    'DATED', 'DEALT', 'DEATH', 'DEBUT', 'DELAY', 'DELTA', 'DENSE', 'DEPOT', 'DEPTH', 'DERBY',
+                    'DIGIT', 'DIRTY', 'DOING', 'DOUBT', 'DOZEN', 'DRAFT', 'DRAMA', 'DRANK', 'DRAWN', 'DREAM',
+                    'DRESS', 'DRIED', 'DRILL', 'DRINK', 'DRIVE', 'DROVE', 'DYING', 'EAGER', 'EARLY', 'EARTH',
+                    'EIGHT', 'ELITE', 'EMPTY', 'ENEMY', 'ENJOY', 'ENTER', 'ENTRY', 'EQUAL', 'ERROR', 'EVENT',
+                    'EVERY', 'EXACT', 'EXIST', 'EXTRA', 'FAITH', 'FALSE', 'FAULT', 'FIBER', 'FIELD', 'FIFTH',
+                    'FIFTY', 'FIGHT', 'FINAL', 'FIRST', 'FIXED', 'FLASH', 'FLEET', 'FLESH', 'FLIGHT', 'FLOAT',
+                    'FLOOD', 'FLOOR', 'FLUID', 'FOCUS', 'FORCE', 'FORTH', 'FORTY', 'FORUM', 'FOUND', 'FRAME',
+                    'FRANK', 'FRAUD', 'FRESH', 'FRONT', 'FRUIT', 'FULLY', 'FUNNY', 'GIANT', 'GIVEN', 'GLASS',
+                    'GLOBE', 'GOING', 'GRACE', 'GRADE', 'GRAND', 'GRANT', 'GRASS', 'GRAVE', 'GREAT', 'GREEN',
+                    'GREET', 'GROSS', 'GROUP', 'GROVE', 'GROWN', 'GUARD', 'GUESS', 'GUEST', 'GUIDE', 'GUILD',
+                    'HABIT', 'HAPPY', 'HARRY', 'HEART', 'HEAVY', 'HENCE', 'HENRY', 'HORSE', 'HOTEL', 'HUMAN',
+                    'IDEAL', 'IMAGE', 'IMPLY', 'INDEX', 'INNER', 'INPUT', 'ISSUE', 'JAPAN', 'JIMMY', 'JOINT',
+                    'JONES', 'JUDGE', 'KNOWN', 'LABEL', 'LARGE', 'LASER', 'LATER', 'LAUGH', 'LAYER', 'LEARN',
+                    'LEASE', 'LEAST', 'LEAVE', 'LEGAL', 'LEMON', 'LEVEL', 'LIGHT', 'LIMIT', 'LINKS', 'LIVES',
+                    'LOCAL', 'LOGIC', 'LOOSE', 'LOWER', 'LUCKY', 'LUNCH', 'LYING', 'MAGIC', 'MAJOR', 'MAKER',
+                    'MARCH', 'MATCH', 'MAYBE', 'MAYOR', 'MEANT', 'MEDIA', 'METAL', 'MIGHT', 'MINOR', 'MINUS',
+                    'MIXED', 'MODEL', 'MONEY', 'MONTH', 'MORAL', 'MOTOR', 'MOUNT', 'MOUSE', 'MOUTH', 'MOVED',
+                    'MOVIE', 'MUSIC', 'NEEDS', 'NEVER', 'NEWLY', 'NIGHT', 'NOISE', 'NORTH', 'NOTED', 'NOVEL',
+                    'NURSE', 'OCCUR', 'OCEAN', 'OFFER', 'OFTEN', 'ORDER', 'OTHER', 'OUGHT', 'OUTER', 'OWNER',
+                    'PAINT', 'PANEL', 'PAPER', 'PARIS', 'PARTY', 'PEACE', 'PENNY', 'PETER', 'PHASE', 'PHONE',
+                    'PHOTO', 'PIANO', 'PIECE', 'PILOT', 'PLACE', 'PLAIN', 'PLANE', 'PLANT', 'PLATE', 'PLAZA',
+                    'POINT', 'POUND', 'POWER', 'PRESS', 'PRICE', 'PRIDE', 'PRIME', 'PRINT', 'PRIOR', 'PRIZE',
+                    'PROOF', 'PROUD', 'PROVE', 'QUEEN', 'QUICK', 'QUIET', 'QUITE', 'RADIO', 'RAISE', 'RANGE',
+                    'RAPID', 'RATIO', 'REACH', 'READY', 'REALM', 'REFER', 'RELAX', 'REPLY', 'RIDER', 'RIDGE',
+                    'RIFLE', 'RIGHT', 'RIGID', 'RIVER', 'ROBIN', 'ROCKY', 'ROGER', 'ROMAN', 'ROUGH', 'ROUND',
+                    'ROUTE', 'ROYAL', 'RURAL', 'SCALE', 'SCENE', 'SCOPE', 'SCORE', 'SCREW', 'SENSE', 'SERVE',
+                    'SEVEN', 'SHALL', 'SHAPE', 'SHARE', 'SHARP', 'SHEET', 'SHELF', 'SHELL', 'SHIFT', 'SHINE',
+                    'SHIRT', 'SHOCK', 'SHOOT', 'SHORE', 'SHORT', 'SHOWN', 'SIDES', 'SIGHT', 'SILLY', 'SIMON',
+                    'SINCE', 'SIXTH', 'SIXTY', 'SIZED', 'SKILL', 'SLASH', 'SLEEP', 'SLIDE', 'SLING', 'SMALL',
+                    'SMART', 'SMILE', 'SMITH', 'SMOKE', 'SNAKE', 'SOCKS', 'SOLID', 'SOLVE', 'SORRY', 'SOUND',
+                    'SOUTH', 'SPACE', 'SPARE', 'SPEAK', 'SPEED', 'SPEND', 'SPENT', 'SPLIT', 'SPOKE', 'SPORT',
+                    'SQUAD', 'STAFF', 'STAGE', 'STAKE', 'STAND', 'START', 'STATE', 'STEAM', 'STEEL', 'STICK',
+                    'STILL', 'STOCK', 'STONE', 'STOOD', 'STORE', 'STORM', 'STORY', 'STRIP', 'STUCK', 'STUDY',
+                    'STUFF', 'STYLE', 'SUGAR', 'SUITE', 'SUNNY', 'SUPER', 'SURGE', 'SWEET', 'SWIFT', 'SWING',
+                    'SWORD', 'TABLE', 'TAKEN', 'TASTE', 'TAXES', 'TEACH', 'TEETH', 'TERRY', 'TEXAS', 'THANK',
+                    'THEFT', 'THEIR', 'THEME', 'THERE', 'THESE', 'THICK', 'THING', 'THINK', 'THIRD', 'THOSE',
+                    'THREE', 'THREW', 'THROW', 'THUMB', 'TIGHT', 'TIMER', 'TITLE', 'TODAY', 'TOMMY', 'TOPIC',
+                    'TOTAL', 'TOUCH', 'TOUGH', 'TOWER', 'TRACK', 'TRADE', 'TRAIN', 'TRASH', 'TREAT', 'TREND',
+                    'TRIAL', 'TRIBE', 'TRICK', 'TRIED', 'TRIES', 'TROOP', 'TRUCK', 'TRULY', 'TRUST', 'TRUTH',
+                    'TWICE', 'TWINS', 'UNCLE', 'UNDER', 'UNDUE', 'UNION', 'UNITY', 'UNTIL', 'UPPER', 'UPSET',
+                    'URBAN', 'USAGE', 'USUAL', 'VALID', 'VALUE', 'VIDEO', 'VIRUS', 'VISIT', 'VITAL', 'VOCAL',
+                    'VOICE', 'WASTE', 'WATCH', 'WATER', 'WHEEL', 'WHERE', 'WHICH', 'WHILE', 'WHITE', 'WHOLE',
+                    'WHOSE', 'WOMAN', 'WOMEN', 'WORLD', 'WORRY', 'WORSE', 'WORST', 'WORTH', 'WOULD',
+                    'WOUND', 'WRITE', 'WRONG', 'WROTE', 'YIELD', 'YOUNG', 'YOURS', 'YOUTH', 'ZEBRA'
+                ];
+
+                this.targetWord = 'HOUSE'; // For testing - change to random word later
+                this.currentGuess = '';
+                this.currentRow = 0;
+                this.gameOver = false;
+                this.keyboardStatus = {};
+
+                this.init();
+            }
+
+            init() {
+                this.createBoard();
+                this.setupEventListeners();
+                console.log('Wordle game initialized');
+            }
+
+            createBoard() {
+                const gameBoard = document.getElementById('game-board');
+                gameBoard.innerHTML = '';
+
+                for (let i = 0; i < 6; i++) {
+                    const row = document.createElement('div');
+                    row.className = 'row';
+                    row.setAttribute('data-row', i);
+
+                    for (let j = 0; j < 5; j++) {
+                        const tile = document.createElement('div');
+                        tile.className = 'tile';
+                        tile.setAttribute('data-row', i);
+                        tile.setAttribute('data-col', j);
+                        row.appendChild(tile);
+                    }
+
+                    gameBoard.appendChild(row);
+                }
+            }
+
+            setupEventListeners() {
+                // Virtual keyboard clicks
+                document.querySelectorAll('.key').forEach(key => {
+                    key.addEventListener('click', (e) => {
+                        const keyValue = e.target.getAttribute('data-key');
+                        this.handleInput(keyValue);
+                    });
+                });
+
+                // Physical keyboard
+                document.addEventListener('keydown', (e) => {
+                    if (this.gameOver) return;
+
+                    if (e.key === 'Enter') {
+                        this.handleInput('enter');
+                    } else if (e.key === 'Backspace') {
+                        this.handleInput('backspace');
+                    } else if (e.key.match(/^[a-zA-Z]$/)) {
+                        e.preventDefault();
+                        this.handleInput(e.key.toLowerCase());
+                    }
+                });
+            }
+
+            handleInput(key) {
+                if (this.gameOver) return;
+
+                switch (key) {
+                    case 'enter':
+                        this.submitGuess();
+                        break;
+                    case 'backspace':
+                        this.deleteLetter();
+                        break;
+                    default:
+                        if (key.match(/^[a-z]$/)) {
+                            this.addLetter(key.toUpperCase());
+                        }
+                        break;
+                }
+            }
+
+            addLetter(letter) {
+                if (this.currentGuess.length < 5) {
+                    this.currentGuess += letter;
+                    this.updateDisplay();
+                }
+            }
+
+            deleteLetter() {
+                if (this.currentGuess.length > 0) {
+                    this.currentGuess = this.currentGuess.slice(0, -1);
+                    this.updateDisplay();
+                }
+            }
+
+            updateDisplay() {
+                const tiles = document.querySelectorAll(`[data-row="${this.currentRow}"] .tile`);
+                tiles.forEach((tile, index) => {
+                    if (index < this.currentGuess.length) {
+                        tile.textContent = this.currentGuess[index];
+                        tile.classList.add('filled');
+                    } else {
+                        tile.textContent = '';
+                        tile.classList.remove('filled');
+                    }
+                });
+            }
+
+            submitGuess() {
+                if (this.currentGuess.length !== 5) {
+                    this.showMessage('Not enough letters');
+                    this.shakeRow();
+                    return;
+                }
+
+                if (!this.isValidWord(this.currentGuess)) {
+                    this.showMessage('Not a valid word');
+                    this.shakeRow();
+                    return;
+                }
+
+                this.evaluateGuess();
+                
+                if (this.currentGuess === this.targetWord) {
+                    this.gameWon();
+                } else if (this.currentRow >= 5) {
+                    this.gameLost();
+                } else {
+                    this.currentRow++;
+                    this.currentGuess = '';
+                }
+            }
+
+            isValidWord(word) {
+                return this.words.includes(word);
+            }
+
+            evaluateGuess() {
+                const tiles = document.querySelectorAll(`[data-row="${this.currentRow}"] .tile`);
+                const targetArray = this.targetWord.split('');
+                const guessArray = this.currentGuess.split('');
+                const evaluation = new Array(5).fill('absent');
+
+                // First pass: mark correct positions
+                for (let i = 0; i < 5; i++) {
+                    if (guessArray[i] === targetArray[i]) {
+                        evaluation[i] = 'correct';
+                        targetArray[i] = null;
+                    }
+                }
+
+                // Second pass: mark present letters
+                for (let i = 0; i < 5; i++) {
+                    if (evaluation[i] === 'absent' && targetArray.includes(guessArray[i])) {
+                        evaluation[i] = 'present';
+                        targetArray[targetArray.indexOf(guessArray[i])] = null;
+                    }
+                }
+
+                // Apply evaluation to tiles with delay
+                tiles.forEach((tile, index) => {
+                    setTimeout(() => {
+                        tile.classList.add(evaluation[index]);
+                        this.updateKeyboard(this.currentGuess[index], evaluation[index]);
+                    }, index * 100);
+                });
+            }
+
+            updateKeyboard(letter, status) {
+                const keyElement = document.querySelector(`[data-key="${letter.toLowerCase()}"]`);
+                if (keyElement) {
+                    const currentStatus = this.keyboardStatus[letter];
+                    if (!currentStatus || this.getStatusPriority(status) > this.getStatusPriority(currentStatus)) {
+                        this.keyboardStatus[letter] = status;
+                        keyElement.classList.remove('correct', 'present', 'absent');
+                        keyElement.classList.add(status);
+                    }
+                }
+            }
+
+            getStatusPriority(status) {
+                const priorities = { absent: 1, present: 2, correct: 3 };
+                return priorities[status] || 0;
+            }
+
+            shakeRow() {
+                const tiles = document.querySelectorAll(`[data-row="${this.currentRow}"] .tile`);
+                tiles.forEach(tile => {
+                    tile.classList.add('wrong');
+                    setTimeout(() => tile.classList.remove('wrong'), 500);
+                });
+            }
+
+            gameWon() {
+                this.gameOver = true;
+                setTimeout(() => {
+                    this.showModal('🎉 You Win!', `Great job! You found the word in ${this.currentRow + 1} ${this.currentRow === 0 ? 'try' : 'tries'}!`);
+                }, 600);
+            }
+
+            gameLost() {
+                this.gameOver = true;
+                setTimeout(() => {
+                    this.showModal('😔 Game Over', `The word was ${this.targetWord}. Better luck tomorrow!`);
+                }, 600);
+            }
+
+            showModal(title, message) {
+                document.getElementById('game-over-title').textContent = title;
+                document.getElementById('game-over-message').textContent = message;
+                document.getElementById('game-over-modal').classList.add('show');
+            }
+
+            showMessage(text) {
+                const messageElement = document.getElementById('message');
+                messageElement.textContent = text;
+                messageElement.classList.add('show');
+
+                setTimeout(() => {
+                    messageElement.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        // Start the game
+        const game = new Wordle();
+    </script>
+</body>
+</html>

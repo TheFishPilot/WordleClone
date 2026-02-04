@@ -1,0 +1,333 @@
+/* CSS Variables for theming */
+:root {
+    /* Light theme colors */
+    --bg-color: #ffffff;
+    --text-color: #1a1a1b;
+    --border-color: #d3d6da;
+    --tile-bg: #ffffff;
+    --tile-text: #1a1a1b;
+    --key-bg: #d3d6da;
+    --key-text: #1a1a1b;
+    --correct-color: #538d4e;
+    --present-color: #b59f3b;
+    --absent-color: #3a3a3c;
+    --evaluated-key-text: #ffffff;
+    --modal-bg: #ffffff;
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    
+    /* Animation durations */
+    --flip-duration: 0.3s;
+    --shake-duration: 0.5s;
+    --bounce-duration: 0.1s;
+    
+    /* Spacing */
+    --tile-size: 62px;
+    --tile-gap: 8px;
+    --keyboard-gap: 6px;
+}
+
+[data-theme="dark"] {
+    --bg-color: #121213;
+    --text-color: #ffffff;
+    --border-color: #3a3a3c;
+    --tile-bg: #121213;
+    --tile-text: #ffffff;
+    --key-bg: #818384;
+    --key-text: #ffffff;
+    --modal-bg: #1a1a1b;
+    --modal-overlay: rgba(255, 255, 255, 0.1);
+}
+
+/* Reset and base styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+}
+
+.container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+/* Header */
+.header {
+    border-bottom: 1px solid var(--border-color);
+    padding: 8px 0;
+}
+
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 48px;
+}
+
+.title {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.help-btn, .settings-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-color);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.help-btn:hover, .settings-btn:hover {
+    background-color: var(--border-color);
+}
+
+/* Game board */
+.game-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+}
+
+.game-board {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: var(--tile-gap);
+    padding: 10px;
+    width: 100%;
+    max-width: 330px;
+    margin: 0 auto;
+}
+
+.board-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--tile-gap);
+}
+
+.tile {
+    width: var(--tile-size);
+    height: var(--tile-size);
+    border: 2px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 700;
+    text-transform: uppercase;
+    position: relative;
+    background-color: var(--tile-bg);
+    color: var(--tile-text);
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.tile.filled {
+    animation: bounce var(--bounce-duration);
+}
+
+.tile.correct {
+    background-color: var(--correct-color);
+    border-color: var(--correct-color);
+    color: var(--evaluated-key-text);
+    animation: flip var(--flip-duration);
+}
+
+.tile.present {
+    background-color: var(--present-color);
+    border-color: var(--present-color);
+    color: var(--evaluated-key-text);
+    animation: flip var(--flip-duration);
+}
+
+.tile.absent {
+    background-color: var(--absent-color);
+    border-color: var(--absent-color);
+    color: var(--evaluated-key-text);
+    animation: flip var(--flip-duration);
+}
+
+.tile.shake {
+    animation: shake var(--shake-duration);
+}
+
+/* Animations */
+@keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+@keyframes flip {
+    0% { transform: rotateX(0); }
+    50% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0); }
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+/* Keyboard */
+.keyboard {
+    margin: 0 auto;
+    padding: 8px 0;
+    width: 100%;
+    max-width: 500px;
+}
+
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--keyboard-gap);
+}
+
+.key {
+    background-color: var(--key-bg);
+    color: var(--key-text);
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    height: 58px;
+    margin: 0 3px;
+    padding: 0;
+    position: relative;
+    text-transform: uppercase;
+    user-select: none;
+    transition: background-color 0.2s, transform 0.1s;
+    width: 43px;
+}
+
+.key:hover {
+    transform: translateY(-2px);
+}
+
+.key:active {
+    transform: translateY(0);
+}
+
+.key.wide {
+    width: 65px;
+}
+
+.key.correct {
+    background-color: var(--correct-color);
+    color: var(--evaluated-key-text);
+}
+
+.key.present {
+    background-color: var(--present-color);
+    color: var(--evaluated-key-text);
+}
+
+.key.absent {
+    background-color: var(--absent-color);
+    color: var(--evaluated-key-text);
+}
+
+/* Footer */
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.theme-btn, .stats-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--text-color);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.theme-btn:hover, .stats-btn:hover {
+    background-color: var(--border-color);
+}
+
+/* Responsive design */
+@media (max-width: 520px) {
+    .container {
+        padding: 0;
+    }
+    
+    :root {
+        --tile-size: 50px;
+        --tile-gap: 6px;
+        --keyboard-gap: 4px;
+    }
+    
+    .title {
+        font-size: 28px;
+    }
+    
+    .tile {
+        font-size: 28px;
+    }
+    
+    .key {
+        width: 30px;
+        height: 52px;
+        font-size: 12px;
+        margin: 0 2px;
+    }
+    
+    .key.wide {
+        width: 45px;
+    }
+}
+
+@media (max-height: 600px) {
+    .game-container {
+        padding: 10px 0;
+    }
+    
+    .keyboard {
+        margin: 4px 0 8px 0;
+    }
+    
+    .key {
+        height: 48px;
+    }
+}
+
+/* Focus styles for accessibility */
+.tile:focus,
+.key:focus,
+.btn:focus {
+    outline: 2px solid #666;
+    outline-offset: 2px;
+}
